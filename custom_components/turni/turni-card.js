@@ -1,4 +1,4 @@
-// turni-calendar-card: calendario turni di lavoro (Ciclo 6+4, Campagna 3+1, Fuori Campagna 5+2)
+// turni-calendar-card: calendario turni di lavoro (Ciclo 6+4, Campagna 3+1, Fuori Campagna 5+2) test v1.0.1
 // Config opzionale: title. Le impostazioni (turni attivi, inizio/fine, schema) restano salvate nel browser.
 (() => {
   if (customElements.get('turni-calendar-card')) return;

@@ -625,6 +625,7 @@ ha-card .sub{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600
 .smh h2{margin:0;flex:1;text-align:center}
 .smb{width:38px;height:34px;border-radius:10px;border:1px solid rgba(148,163,184,.3);background:rgba(255,255,255,.06);color:#e2e8f0;font-size:24px;font-weight:800;line-height:1;padding:0}
 
+ha-card .dwrap .dmeteo{position:absolute;right:14px;top:calc(22% + 34% + 2px);z-index:3;text-align:right;font-size:14px;font-weight:800;color:#e2e8f0;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;line-height:1.2}
 `;
 
   class TurniCalendarCard extends HTMLElement {
@@ -638,7 +639,7 @@ ha-card .sub{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600
       if (!this._built) this._init();
       this._title.textContent = this._cfg.title;
     }
-    set hass(h) { this._hass = h; if (h && h.states['calendar.turni'] && !this._sy2 && !localStorage.getItem('turni-card-sync2-v1')) { this._sy2 = true; try { localStorage.setItem('turni-card-sync2-v1', '1'); } catch (e) {} const now = new Date(), firstMs = utc(now.getFullYear(), now.getMonth(), 1); setTimeout(() => { Object.keys(this.ov).forEach(k => { const ms = +k; if (ms >= firstMs && this.ov[ms]) this._saveDayHA(ms); }); }, 3000); } if (false && h && h.states['calendar.turni'] && !this._mig && !localStorage.getItem('turni-card-mig-v1')) { this._mig = true; const ks = Object.keys(localStorage).filter(k => k.indexOf('turni-card') === 0); Promise.all(ks.map(k => h.callService('calendar', 'create_event', { entity_id: 'calendar.turni', summary: 'copia-browser ' + k, description: localStorage.getItem(k), start_date: '2026-12-11', end_date: '2026-12-12' }))).then(() => { try { localStorage.setItem('turni-card-mig-v1', new Date().toISOString()); } catch (e) {} }).catch(() => { this._mig = false; }); } }
+    set hass(h) { this._hass = h; this._paintMeteo(); if (h && h.states['calendar.turni'] && !this._sy2 && !localStorage.getItem('turni-card-sync2-v1')) { this._sy2 = true; try { localStorage.setItem('turni-card-sync2-v1', '1'); } catch (e) {} const now = new Date(), firstMs = utc(now.getFullYear(), now.getMonth(), 1); setTimeout(() => { Object.keys(this.ov).forEach(k => { const ms = +k; if (ms >= firstMs && this.ov[ms]) this._saveDayHA(ms); }); }, 3000); } if (false && h && h.states['calendar.turni'] && !this._mig && !localStorage.getItem('turni-card-mig-v1')) { this._mig = true; const ks = Object.keys(localStorage).filter(k => k.indexOf('turni-card') === 0); Promise.all(ks.map(k => h.callService('calendar', 'create_event', { entity_id: 'calendar.turni', summary: 'copia-browser ' + k, description: localStorage.getItem(k), start_date: '2026-12-11', end_date: '2026-12-12' }))).then(() => { try { localStorage.setItem('turni-card-mig-v1', new Date().toISOString()); } catch (e) {} }).catch(() => { this._mig = false; }); } }
     getCardSize() { return 11; }
     getGridOptions() { return {columns: 12, min_columns: 6}; }
     static getStubConfig() { return {title: 'Calendario turni'}; }
@@ -707,7 +708,7 @@ ha-card .sub{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600
       this.shadowRoot.innerHTML = `<style>${CSS}</style><ha-card>
         <h1 id="title" style="display:none"></h1>
         <p class="sub" id="sub" style="display:none"></p>
-        <div class="dwrap"><div class="detail" id="detail"></div><img class="dimg" src="/local/foto-pkg/mutti-small.webp" loading="eager" decoding="sync" alt="" onerror="this.style.display='none'"><button class="todaybtn" id="todaybtn">✎ Turno oggi ▾</button><button type="button" class="seqbtn" id="seqbtn">⚙ Turnazioni e date ▾</button><span class="dclock" id="dclock"></span><div class="dgreet" id="dgreet"></div><span class="dlot" id="dlot"></span><button type="button" class="infob" id="infob" aria-label="Guida all'uso" title="Guida all'uso">i</button></div>
+        <div class="dwrap"><div class="detail" id="detail"></div><img class="dimg" src="/local/foto-pkg/mutti-small.webp" loading="eager" decoding="sync" alt="" onerror="this.style.display='none'"><div class="dmeteo" id="dmeteo"></div><button class="todaybtn" id="todaybtn">✎ Turno oggi ▾</button><button type="button" class="seqbtn" id="seqbtn">⚙ Turnazioni e date ▾</button><span class="dclock" id="dclock"></span><div class="dgreet" id="dgreet"></div><span class="dlot" id="dlot"></span><button type="button" class="infob" id="infob" aria-label="Guida all'uso" title="Guida all'uso">i</button></div>
         <div class="tg" id="tg" style="display:none"></div>
         <div id="seq" style="display:none"></div>
         <div id="calw"><div class="nav">
@@ -752,6 +753,7 @@ ha-card .sub{text-transform:none;letter-spacing:0;font-size:14px;font-weight:600
         this._sum();
       });
       this._all();
+      this._paintMeteo();
     }
 
     _print() {
@@ -1191,6 +1193,14 @@ ${sumH}<div class="leg">${legend}</div></body></html>`;
     }
     _nameStL() { return [['Classico', 'font-weight:800'], ['Elegante', "font-family:Georgia,serif;font-style:italic;font-weight:700"], ['Macchina', "font-family:'Courier New',monospace;font-weight:800"], ['Maiuscolo', 'text-transform:uppercase;letter-spacing:2px;font-weight:800'], ['Corsivo', "font-family:'Snell Roundhand','Brush Script MT',cursive;font-weight:400"], ['Tondo', "font-family:'Arial Rounded MT Bold','Trebuchet MS',sans-serif;font-weight:800"]]; }
     _nameSt() { let i = 0; try { i = parseInt(localStorage.getItem('turni-card-namest-v1'), 10) || 0; } catch (e) {} const L = this._nameStL(); return (L[i] || L[0])[1]; }
+    _paintMeteo() {
+      const el = this._$('dmeteo'), st = this._hass && this._hass.states['weather.forecast_casa'];
+      if (!el) return;
+      if (!st) { el.textContent = ''; return; }
+      const icone = {'cloudy':'☁️','sunny':'☀️','clear-night':'🌙','partlycloudy':'⛅','rainy':'🌧️','pouring':'🌧️','snowy':'❄️','fog':'🌫️','windy':'💨','lightning-rainy':'⛈️'};
+      const t = st.attributes.temperature;
+      el.innerHTML = (icone[st.state] || '🌡️') + ' ' + esc(st.state) + '<br>' + (t !== undefined ? Math.round(t) + '°' : '');
+    }
     _nameEdit() { const f = window.__turniName; if (f) f.call(this); }
     _info() {
       const host = this.shadowRoot.querySelector('ha-card');

@@ -92,7 +92,8 @@
     h.callWS({ type: 'frontend/get_user_data', key: 'turni-prefs' }).then(r => {
       const v = r && r.value;
       if (v && typeof v === 'object' && Object.keys(v).length) {
-        SK.forEach(k => { try { if (v[k] != null) localStorage.setItem(k, v[k]); } catch (e) {} });
+        SK.forEach(k => { try { if (v[k] != null && lsg(k) == null) localStorage.setItem(k, v[k]); } catch (e) {} });
+        syncPush(c);
         if (c._paintG) c._paintG(); clkApply(c); lotApply(c);
       } else syncPush(c);
     }).catch(() => {});

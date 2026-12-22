@@ -24,6 +24,7 @@ CODICI = {"1", "2", "3", "R", "RE", "MS", "CO", "COH", "PE", "FE", "FER",
 WWW_DIR = "community/turni"
 FRONT_FILES = ["turni-card.js", "turni-popup.js"]
 CARD_URL = f"/local/{WWW_DIR}/turni-card.js"
+POPUP_URL = f"/local/{WWW_DIR}/turni-popup.js"
 
 
 def _parse_rec(raw: str) -> dict | None:
@@ -184,10 +185,11 @@ class TurniGiornoView(HomeAssistantView):
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Registra le API HTTP, copia il frontend e carica la card."""
+    """Registra le API HTTP, copia il frontend e carica card e popup."""
     hass.http.register_view(TurniGiorniView())
     hass.http.register_view(TurniGiornoView())
     await hass.async_add_executor_job(_copy_frontend, hass)
     add_extra_js_url(hass, CARD_URL)
+    add_extra_js_url(hass, POPUP_URL)
     _LOGGER.info("Integrazione turni caricata")
     return True

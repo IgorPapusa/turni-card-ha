@@ -1,14 +1,5 @@
 // turni-calendar-card: popup nome (colore, grandezza, stile) - modulo aggiuntivo
 (() => {
-  const dbg = () => {
-    const t = document.createElement('div');
-    t.style.cssText = 'position:fixed;bottom:4px;left:4px;z-index:99999;font:11px monospace;background:#000;color:#0f0;padding:2px 6px;border-radius:4px';
-    const card = document.querySelector('turni-calendar-card');
-    const el = card && card.shadowRoot && card.shadowRoot.getElementById('dclock');
-    t.textContent = 'POPUP v1.0.5 | card:' + (card ? 'si' : 'NO') + ' dclock:' + (el ? 'ok' : 'NO') + ' col:' + (localStorage.getItem('turni-card-clkc-v1') || 'null');
-    document.body.appendChild(t);
-  };
-  setTimeout(dbg, 2000);
   let syncPush = null;
   window.__turniName = function () {
     const host = this.shadowRoot.querySelector('ha-card'), gk = 'turni-card-name-v1', L = this._nameStL();
@@ -45,7 +36,7 @@
     ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
     const save = () => {
       let v = '';
-      try { v = inp.value.trim(); if (v) localStorage.setItem(gk, v); else localStorage.removeItem(gk); localStorage.setItem('turni-card-namecol-v1', col); localStorage.setItem('turni-card-namesz-v1', String(sz)); localStorage.setItem('turni-card-namest-v1', String(st)); } catch (e) {}
+      try { v = inp.value.trim(); if (v) localStorage.setItem(gk, v); else localStorage.removeItem(gk); localStorage.setItem('turni-card-namecol-v1', col); localStorage.setItem('turni-card-namesz-v1', sz); localStorage.setItem('turni-card-namest-v1', st); } catch (e) {}
       ov.remove(); if (this._paintG) this._paintG(); if (syncPush) syncPush(this);
       const l = this.shadowRoot.getElementById('infonmv'); if (l) { l.textContent = v || 'non impostato'; l.style.color = col; }
     };
@@ -100,17 +91,11 @@
     if (c.__pl || !h || !h.callWS) return; c.__pl = 1;
     h.callWS({ type: 'frontend/get_user_data', key: 'turni-prefs' }).then(r => {
       const v = r && r.value;
-      if (v && typeof v === 'object') {
-        SK.forEach(k => { try { if (v[k] != null) localStorage.setItem(k, String(v[k])); else localStorage.removeItem(k); } catch (e) {} });
-        if (c._paintG) c._paintG();
-        clkApply(c);
-        lotApply(c);
-        setTimeout(() => clkApply(c), 150);
-      } else {
-        clkApply(c);
-        syncPush(c);
-      }
-    }).catch(() => { clkApply(c); });
+      if (v && typeof v === 'object' && Object.keys(v).length) {
+        SK.forEach(k => { try { if (v[k] != null) localStorage.setItem(k, v[k]); } catch (e) {} });
+        if (c._paintG) c._paintG(); clkApply(c); lotApply(c);
+      } else syncPush(c);
+    }).catch(() => {});
   };
   const clkApply = c => {
     const el = c.shadowRoot && c.shadowRoot.getElementById('dclock'); if (!el) return;
@@ -124,16 +109,11 @@
       });
     }
     el.style.pointerEvents = 'auto'; el.style.cursor = 'pointer'; el.style.touchAction = 'manipulation'; 
-    const col = lsg(CK[0]), sz = parseInt(lsg(CK[1]), 10), st = parseInt(lsg(CK[2]), 10) || 0, L = c._nameStL();
+    const col = lsg(CK[0]), sz = parseInt(lsg(CK[1]), 10), st = parseInt(lsg(CK[2]), 10), L = c._nameStL();
     ['font-family', 'font-style', 'text-transform', 'letter-spacing', 'font-weight'].forEach(p => el.style.removeProperty(p));
     if (col && /^#[0-9a-f]{6}$/i.test(col)) el.style.setProperty('color', col, 'important'); else el.style.removeProperty('color');
     if (sz >= 20 && sz <= 60) el.style.setProperty('font-size', sz + 'px', 'important'); else el.style.removeProperty('font-size');
-    if (L[st] && st > 0) {
-      L[st][1].split(';').forEach(x => {
-        const i = x.indexOf(':');
-        if (i > 0) el.style.setProperty(x.slice(0, i).trim(), x.slice(i + 1).trim(), 'important');
-      });
-    }
+    if (L[st] && st > 0) L[st][1].split(';').forEach(x => { const i = x.indexOf(':'); if (i > 0) el.style.setProperty(x.slice(0, i).trim(), x.slice(i + 1).trim(), 'important'); });
   };
   window.__turniClock = function () {
     const c = this, host = c.shadowRoot.querySelector('ha-card'), L = c._nameStL();
@@ -165,16 +145,7 @@
     ov.querySelector('#ckno').addEventListener('click', () => ov.remove());
     ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
     ov.querySelector('#ckdf').addEventListener('click', () => { try { CK.forEach(k => localStorage.removeItem(k)); } catch (e) {} ov.remove(); clkApply(c); syncPush(c); });
-    ov.querySelector('#ckok').addEventListener('click', () => {
-      try {
-        localStorage.setItem(CK[0], col);
-        localStorage.setItem(CK[1], String(sz));
-        localStorage.setItem(CK[2], String(st));
-      } catch (e) {}
-      ov.remove();
-      clkApply(c);
-      syncPush(c);
-    });
+    ov.querySelector('#ckok').addEventListener('click', () => { try { localStorage.setItem(CK[0], col); localStorage.setItem(CK[1], sz); localStorage.setItem(CK[2], st); } catch (e) {} ov.remove(); clkApply(c); syncPush(c); });
   };
   const lotApply = c => {
     const r = c.shadowRoot; if (!r) return;
